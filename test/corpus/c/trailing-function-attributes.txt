@@ -3,6 +3,7 @@ Function declarator with a trailing C23 attribute
 ================================================================================
 void f(void) [[gnu::constructor]] { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -10,18 +11,24 @@ void f(void) [[gnu::constructor]] { hidden(); }
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type))))
+          (parameter_declaration
+            type: (primitive_type))))
       (attribute_declaration
-        (attribute prefix: (identifier) name: (identifier))))
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Function declarator with parameters and a trailing attribute
 ================================================================================
 int f(int a, int b) [[gnu::constructor]] { return a; }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -29,17 +36,26 @@ int f(int a, int b) [[gnu::constructor]] { return a; }
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type) declarator: (identifier))
-          (parameter_declaration type: (primitive_type) declarator: (identifier))))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
+          (parameter_declaration
+            type: (primitive_type)
+            declarator: (identifier))
+          (parameter_declaration
+            type: (primitive_type)
+            declarator: (identifier))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (return_statement (identifier)))))
+      (return_statement
+        (identifier)))))
 
 ================================================================================
 Variadic function declarator with a trailing attribute
 ================================================================================
 void f(int a, ...) [[gnu::constructor]] { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -47,36 +63,52 @@ void f(int a, ...) [[gnu::constructor]] { hidden(); }
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type) declarator: (identifier))
+          (parameter_declaration
+            type: (primitive_type)
+            declarator: (identifier))
           (variadic_parameter)))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Parenthesized function declarator with a trailing attribute
 ================================================================================
 void (f)(void) [[gnu::constructor]] { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
     declarator: (attributed_declarator
       (function_declarator
-        declarator: (parenthesized_declarator (identifier))
+        declarator: (parenthesized_declarator
+          (identifier))
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type))))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
+          (parameter_declaration
+            type: (primitive_type))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Function returning a pointer to an array with a trailing attribute
 ================================================================================
 int (*f(void))[3] [[gnu::constructor]] { return 0; }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -87,16 +119,23 @@ int (*f(void))[3] [[gnu::constructor]] { return 0; }
             declarator: (function_declarator
               declarator: (identifier)
               parameters: (parameter_list
-                (parameter_declaration type: (primitive_type))))))
+                (parameter_declaration
+                  type: (primitive_type))))))
         size: (number_literal))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
-    body: (compound_statement (return_statement (number_literal)))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
+    body: (compound_statement
+      (return_statement
+        (number_literal)))))
 
 ================================================================================
 Function returning a function pointer with a trailing attribute
 ================================================================================
 int (*f(void))(int) [[gnu::constructor]] { return 0; }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -107,17 +146,25 @@ int (*f(void))(int) [[gnu::constructor]] { return 0; }
             declarator: (function_declarator
               declarator: (identifier)
               parameters: (parameter_list
-                (parameter_declaration type: (primitive_type))))))
+                (parameter_declaration
+                  type: (primitive_type))))))
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type))))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
-    body: (compound_statement (return_statement (number_literal)))))
+          (parameter_declaration
+            type: (primitive_type))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
+    body: (compound_statement
+      (return_statement
+        (number_literal)))))
 
 ================================================================================
 Empty function parameter list with a trailing attribute
 ================================================================================
 void f() [[gnu::constructor]] { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -125,16 +172,22 @@ void f() [[gnu::constructor]] { hidden(); }
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Pointer return type with a trailing function attribute
 ================================================================================
 int *f(void) [[gnu::constructor]] { return 0; }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -143,15 +196,22 @@ int *f(void) [[gnu::constructor]] { return 0; }
         (function_declarator
           declarator: (identifier)
           parameters: (parameter_list
-            (parameter_declaration type: (primitive_type))))
-        (attribute_declaration (attribute prefix: (identifier) name: (identifier)))))
-    body: (compound_statement (return_statement (number_literal)))))
+            (parameter_declaration
+              type: (primitive_type))))
+        (attribute_declaration
+          (attribute
+            prefix: (identifier)
+            name: (identifier)))))
+    body: (compound_statement
+      (return_statement
+        (number_literal)))))
 
 ================================================================================
 Double-pointer return type with a trailing function attribute
 ================================================================================
 int **f(void) [[gnu::constructor]] { return 0; }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -161,15 +221,22 @@ int **f(void) [[gnu::constructor]] { return 0; }
           (function_declarator
             declarator: (identifier)
             parameters: (parameter_list
-              (parameter_declaration type: (primitive_type))))
-          (attribute_declaration (attribute prefix: (identifier) name: (identifier))))))
-    body: (compound_statement (return_statement (number_literal)))))
+              (parameter_declaration
+                type: (primitive_type))))
+          (attribute_declaration
+            (attribute
+              prefix: (identifier)
+              name: (identifier))))))
+    body: (compound_statement
+      (return_statement
+        (number_literal)))))
 
 ================================================================================
 One parameter with a trailing attribute
 ================================================================================
 void f(int a) [[gnu::constructor]] { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
@@ -177,11 +244,18 @@ void f(int a) [[gnu::constructor]] { hidden(); }
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type) declarator: (identifier))))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))
+          (parameter_declaration
+            type: (primitive_type)
+            declarator: (identifier))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Objective-C messages in an array bound and a nested send are not attributes
@@ -191,22 +265,29 @@ void t(id obj) {
   [[Foo alloc] init];
 }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
     declarator: (function_declarator
       declarator: (identifier)
       parameters: (parameter_list
-        (parameter_declaration type: (typedefed_specifier) declarator: (identifier))))
+        (parameter_declaration
+          type: (typedefed_specifier)
+          declarator: (identifier))))
     body: (compound_statement
       (declaration
         type: (primitive_type)
         declarator: (array_declarator
           declarator: (identifier)
-          size: (message_expression receiver: (identifier) method: (identifier))))
+          size: (message_expression
+            receiver: (identifier)
+            method: (identifier))))
       (expression_statement
         (message_expression
-          receiver: (message_expression receiver: (identifier) method: (identifier))
+          receiver: (message_expression
+            receiver: (identifier)
+            method: (identifier))
           method: (identifier))))))
 
 ================================================================================
@@ -214,6 +295,7 @@ Prototype with a trailing attribute
 ================================================================================
 void f(void) [[gnu::constructor]];
 --------------------------------------------------------------------------------
+
 (translation_unit
   (declaration
     type: (primitive_type)
@@ -221,38 +303,53 @@ void f(void) [[gnu::constructor]];
       (function_declarator
         declarator: (identifier)
         parameters: (parameter_list
-          (parameter_declaration type: (primitive_type))))
-      (attribute_declaration (attribute prefix: (identifier) name: (identifier))))))
+          (parameter_declaration
+            type: (primitive_type))))
+      (attribute_declaration
+        (attribute
+          prefix: (identifier)
+          name: (identifier))))))
 
 ================================================================================
 Function definition without a trailing attribute (control)
 ================================================================================
 void f(void) { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
     type: (primitive_type)
     declarator: (function_declarator
       declarator: (identifier)
       parameters: (parameter_list
-        (parameter_declaration type: (primitive_type))))
+        (parameter_declaration
+          type: (primitive_type))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))
 
 ================================================================================
 Leading attribute on a function definition (control)
 ================================================================================
 [[gnu::constructor]] void f(void) { hidden(); }
 --------------------------------------------------------------------------------
+
 (translation_unit
   (function_definition
-    (attribute_declaration (attribute prefix: (identifier) name: (identifier)))
+    (attribute_declaration
+      (attribute
+        prefix: (identifier)
+        name: (identifier)))
     type: (primitive_type)
     declarator: (function_declarator
       declarator: (identifier)
       parameters: (parameter_list
-        (parameter_declaration type: (primitive_type))))
+        (parameter_declaration
+          type: (primitive_type))))
     body: (compound_statement
-      (expression_statement (call_expression
-        function: (identifier) arguments: (argument_list))))))
+      (expression_statement
+        (call_expression
+          function: (identifier)
+          arguments: (argument_list))))))

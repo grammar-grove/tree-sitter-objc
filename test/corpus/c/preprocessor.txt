@@ -226,6 +226,54 @@ int b;
           (identifier))))))
 
 ================================================================================
+Mixing #elif and #elifdef
+================================================================================
+
+#ifndef DEFINE1
+int i;
+#elif  defined(DEFINE2)
+int j;
+#endif
+
+#if defined DEFINE3
+int a;
+#elifdef DEFINE4
+int b;
+#else
+int c;
+#endif
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_ifdef
+    name: (identifier)
+    (declaration
+      type: (primitive_type)
+      declarator: (identifier))
+    alternative: (preproc_elif
+      condition: (preproc_defined
+        (identifier))
+      (declaration
+        type: (primitive_type)
+        declarator: (identifier))))
+  (preproc_if
+    condition: (preproc_defined
+      (identifier))
+    (declaration
+      type: (primitive_type)
+      declarator: (identifier))
+    alternative: (preproc_elifdef
+      name: (identifier)
+      (declaration
+        type: (primitive_type)
+        declarator: (identifier))
+      alternative: (preproc_else
+        (declaration
+          type: (primitive_type)
+          declarator: (identifier))))))
+
+================================================================================
 General if blocks
 ================================================================================
 
@@ -399,3 +447,252 @@ uint32_t a;
     (declaration
       (primitive_type)
       (identifier))))
+
+================================================================================
+Preprocessor expressions with header names
+================================================================================
+
+#if __has_include(<stdio.h>)
+int a;
+#endif
+
+#if __has_include("config.h") && !__has_include(<sys/capability.h>)
+int b;
+#elif __has_include("other.h")
+int c;
+#endif
+
+#if defined(__has_include)
+#endif
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_if
+    condition: (call_expression
+      function: (identifier)
+      arguments: (argument_list
+        (system_lib_string)))
+    (declaration
+      type: (primitive_type)
+      declarator: (identifier)))
+  (preproc_if
+    condition: (binary_expression
+      left: (call_expression
+        function: (identifier)
+        arguments: (argument_list
+          (string_literal
+            (string_content))))
+      right: (unary_expression
+        argument: (call_expression
+          function: (identifier)
+          arguments: (argument_list
+            (system_lib_string)))))
+    (declaration
+      type: (primitive_type)
+      declarator: (identifier))
+    alternative: (preproc_elif
+      condition: (call_expression
+        function: (identifier)
+        arguments: (argument_list
+          (string_literal
+            (string_content))))
+      (declaration
+        type: (primitive_type)
+        declarator: (identifier))))
+  (preproc_if
+    condition: (preproc_defined
+      (identifier))))
+
+================================================================================
+Line marker between array initializer elements
+================================================================================
+
+int a[] = {
+    1,
+#line 100 "x.h"
+    2,
+    3
+};
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (declaration
+    type: (primitive_type)
+    declarator: (init_declarator
+      declarator: (array_declarator
+        declarator: (identifier))
+      value: (initializer_list
+        (number_literal)
+        (preproc_call
+          directive: (preproc_directive)
+          argument: (preproc_arg))
+        (number_literal)
+        (number_literal)))))
+
+================================================================================
+Line marker between struct initializer elements
+================================================================================
+
+struct S { int x; int y; };
+struct S s = {
+    1,
+#line 100 "x.h"
+    2
+};
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (struct_specifier
+    name: (type_identifier)
+    body: (field_declaration_list
+      (field_declaration
+        type: (primitive_type)
+        declarator: (field_identifier))
+      (field_declaration
+        type: (primitive_type)
+        declarator: (field_identifier))))
+  (declaration
+    type: (struct_specifier
+      name: (type_identifier))
+    declarator: (init_declarator
+      declarator: (identifier)
+      value: (initializer_list
+        (number_literal)
+        (preproc_call
+          directive: (preproc_directive)
+          argument: (preproc_arg))
+        (number_literal)))))
+
+================================================================================
+Line marker between enumerators
+================================================================================
+
+enum E {
+    A = 0,
+#line 100 "x.h"
+    B = 1,
+    C = 2
+};
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (enum_specifier
+    name: (type_identifier)
+    body: (enumerator_list
+      (enumerator
+        name: (identifier)
+        value: (number_literal))
+      (preproc_call
+        directive: (preproc_directive)
+        argument: (preproc_arg))
+      (enumerator
+        name: (identifier)
+        value: (number_literal))
+      (enumerator
+        name: (identifier)
+        value: (number_literal)))))
+
+================================================================================
+Function-like macro with no value before #endif
+================================================================================
+
+#include <stdio.h>
+
+#ifdef ID
+#define id(x)    (x)
+#else
+#define id(x)    
+#endif
+
+int main() {
+  return 0;
+}
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_include
+    (system_lib_string))
+  (preproc_ifdef
+    (identifier)
+    (preproc_function_def
+      (identifier)
+      (preproc_params
+        (identifier))
+      (preproc_arg))
+    (preproc_else
+      (preproc_function_def
+        (identifier)
+        (preproc_params
+          (identifier)))))
+  (function_definition
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list))
+    (compound_statement
+      (return_statement
+        (number_literal)))))
+
+================================================================================
+Object-like macro with no value before another #define
+================================================================================
+
+#define foo 
+#define bar
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_def
+    (identifier))
+  (preproc_def
+    (identifier)))
+
+================================================================================
+Linkage wrapper guarded for C++
+================================================================================
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int f(void);
+
+#if defined(__cplusplus)
+}
+#endif /* __cplusplus */
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_cplusplus_guard)
+  (declaration
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list
+        (parameter_declaration
+          (primitive_type)))))
+  (preproc_cplusplus_guard)
+  (comment))
+
+================================================================================
+Named variadic macro parameter
+================================================================================
+
+#define LOG(fmt, args...) printf(fmt, ##args)
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_function_def
+    (identifier)
+    (preproc_params
+      (identifier)
+      (identifier))
+    (preproc_arg)))

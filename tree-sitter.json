@@ -6,11 +6,7 @@
       "camelcase": "Objc",
       "scope": "source.objc",
       "path": ".",
-      "file-types": [
-        "h",
-        "m",
-        "objc"
-      ],
+      "file-types": ["h", "m", "objc"],
       "highlights": "queries/highlights.scm",
       "injections": "queries/injections.scm",
       "locals": "queries/locals.scm",
@@ -18,7 +14,7 @@
     }
   ],
   "metadata": {
-    "version": "3.0.2",
+    "version": "4.0.0",
     "license": "MIT",
     "description": "Objective-C grammar for tree-sitter",
     "authors": [
@@ -28,15 +24,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/tree-sitter-grammars/tree-sitter-objc"
+      "repository": "https://github.com/grammar-grove/tree-sitter-objc"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true
   }
 }

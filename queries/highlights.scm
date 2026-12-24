@@ -106,7 +106,7 @@
 
 ; Attributes
 
-(availability_attribute_specifier 
+(availability_attribute_specifier
   [
     "CF_FORMAT_FUNCTION" "NS_AVAILABLE" "__IOS_AVAILABLE" "NS_AVAILABLE_IOS"
     "API_AVAILABLE" "API_UNAVAILABLE" "API_DEPRECATED" "NS_ENUM_AVAILABLE_IOS"
@@ -121,7 +121,6 @@
 
 (type_qualifier
   [
-    "_Complex"
     "_Nonnull"
     "_Nullable"
     "_Nullable_result"
@@ -227,3 +226,9 @@
 "@" @punctuation.special
 
 [ "<" ">" ] @punctuation.bracket
+
+; Macros the grammar knows by name
+
+(audit_marker) @function.macro.builtin
+
+(attribute_macro) @attribute

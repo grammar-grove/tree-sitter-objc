@@ -1,0 +1,31 @@
+====================
+Block comments with runs of asterisks
+====================
+
+/**/
+/***/
+/* a **/
+int x; /* b * / **/
+
+---
+
+(translation_unit
+  (comment)
+  (comment)
+  (comment)
+  (declaration
+    (primitive_type)
+    (identifier))
+  (comment))
+
+====================
+Unterminated block comment ending in asterisks
+:error
+====================
+
+int x;
+/* a **
+
+---
+
+

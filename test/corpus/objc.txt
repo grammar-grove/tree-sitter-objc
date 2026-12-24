@@ -1,0 +1,442 @@
+================================================================================
+NS_ENUM, NS_OPTIONS, NS_ERROR_ENUM and NS_CLOSED_ENUM
+================================================================================
+
+typedef NS_ENUM(NSInteger, E) {
+  /** doc */
+  EA = 0,
+  EB,
+};
+typedef NS_OPTIONS(NSUInteger, O) { OA = 1 << 0, OB = 1 << 1 };
+typedef NS_ERROR_ENUM(MyDomain, F) { FA = 0, };
+typedef NS_CLOSED_ENUM(NSInteger, G) { GA NS_SWIFT_NAME(a), GB API_AVAILABLE(ios(10.0)) = 2 };
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (type_definition
+    (enum_specifier
+      (type_identifier)
+      (type_identifier)
+      (enumerator_list
+        (comment)
+        (enumerator
+          (identifier)
+          (number_literal))
+        (enumerator
+          (identifier)))))
+  (type_definition
+    (enum_specifier
+      (type_identifier)
+      (type_identifier)
+      (enumerator_list
+        (enumerator
+          (identifier)
+          (binary_expression
+            (number_literal)
+            (number_literal)))
+        (enumerator
+          (identifier)
+          (binary_expression
+            (number_literal)
+            (number_literal))))))
+  (type_definition
+    (enum_specifier
+      (identifier)
+      (type_identifier)
+      (enumerator_list
+        (enumerator
+          (identifier)
+          (number_literal)))))
+  (type_definition
+    (enum_specifier
+      (type_identifier)
+      (type_identifier)
+      (enumerator_list
+        (enumerator
+          (identifier)
+          (availability_attribute_specifier
+            (identifier)))
+        (enumerator
+          (identifier)
+          (availability_attribute_specifier
+            (version
+              (platform)
+              (number_literal)))
+          (number_literal))))))
+
+================================================================================
+Macro before @interface and @implementation
+================================================================================
+
+GPB_FINAL @interface MyRoot : GPBRootObject
+@end
+FOO
+@interface A
+@end
+FOO @implementation A
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_interface
+    (attribute_macro
+      (identifier))
+    (identifier)
+    (identifier))
+  (class_interface
+    (attribute_macro
+      (identifier))
+    (identifier))
+  (class_implementation
+    (attribute_macro
+      (identifier))
+    (identifier)))
+
+================================================================================
+Header audit markers
+================================================================================
+
+NS_ASSUME_NONNULL_BEGIN
+@class Foo;
+NS_ASSUME_NONNULL_END
+NS_ASSUME_NONNULL_BEGIN
+@protocol P;
+NS_ASSUME_NONNULL_END
+CF_EXTERN_C_BEGIN
+int f(void);
+CF_EXTERN_C_END
+NS_HEADER_AUDIT_BEGIN(nullability, sendability)
+@interface A : NSObject
+NS_ASSUME_NONNULL_BEGIN
+- (void)a;
+NS_ASSUME_NONNULL_END
+@end
+NS_HEADER_AUDIT_END(nullability, sendability)
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (audit_marker)
+  (class_declaration
+    (identifier))
+  (audit_marker)
+  (audit_marker)
+  (protocol_forward_declaration
+    (identifier))
+  (audit_marker)
+  (audit_marker)
+  (declaration
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list
+        (parameter_declaration
+          (primitive_type)))))
+  (audit_marker)
+  (audit_marker
+    (identifier)
+    (identifier))
+  (class_interface
+    (identifier)
+    (identifier)
+    (audit_marker)
+    (method_declaration
+      (method_type
+        (type_name
+          (primitive_type)))
+      (identifier))
+    (audit_marker))
+  (audit_marker
+    (identifier)
+    (identifier)))
+
+================================================================================
+Preprocessor conditionals around members
+================================================================================
+
+@interface User : NSObject
+#ifdef __MAC_OS_X_VERSION_MIN_REQUIRED
+@property (nonatomic, strong) NSImage *profileImage;
+#else
+- (void)x;
+#endif
+#if FOO
+- (void)y;
+#endif
+@end
+@protocol Bar
+#ifdef BAR
+- (void)baz;
+#endif
+@end
+@implementation Foo
+#ifndef FOO
+#import <Mod/Mod.h>
+- (void)bar {
+}
+#endif
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_interface
+    (identifier)
+    (identifier)
+    (preproc_ifdef
+      (identifier)
+      (property_declaration
+        (property_attributes_declaration
+          (property_attribute
+            (identifier))
+          (property_attribute
+            (identifier)))
+        (struct_declaration
+          (type_identifier)
+          (struct_declarator
+            (pointer_declarator
+              (identifier)))))
+      (preproc_else
+        (method_declaration
+          (method_type
+            (type_name
+              (primitive_type)))
+          (identifier))))
+    (preproc_if
+      (identifier)
+      (method_declaration
+        (method_type
+          (type_name
+            (primitive_type)))
+        (identifier))))
+  (protocol_declaration
+    (identifier)
+    (preproc_ifdef
+      (identifier)
+      (method_declaration
+        (method_type
+          (type_name
+            (primitive_type)))
+        (identifier))))
+  (class_implementation
+    (identifier)
+    (implementation_definition
+      (preproc_ifdef
+        (identifier)
+        (implementation_definition
+          (preproc_include
+            (system_lib_string)))
+        (implementation_definition
+          (method_definition
+            (method_type
+              (type_name
+                (primitive_type)))
+            (identifier)
+            (compound_statement)))))))
+
+================================================================================
+Import directives
+================================================================================
+
+#import <Mod/Mod.h>
+@implementation F
+#import <Mod/Mod.h>
+#ifdef A
+#include "x.h"
+#import <y.h>
+#endif
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (preproc_include
+    (system_lib_string))
+  (class_implementation
+    (identifier)
+    (implementation_definition
+      (preproc_include
+        (system_lib_string)))
+    (implementation_definition
+      (preproc_ifdef
+        (identifier)
+        (implementation_definition
+          (preproc_include
+            (string_literal
+              (string_content))))
+        (implementation_definition
+          (preproc_include
+            (system_lib_string)))))))
+
+================================================================================
+Template specializations between conditionals terminate
+:error
+================================================================================
+
+#if LOL
+    template<> void a::b::c(){}
+#endif
+    template<> void d(){}
+    template<> void e(){}
+#if LOL
+    template<> void f(){}
+#endif
+    template<> void g(){}
+#if LOL
+    template<> void h(){}
+#endif
+    template<> void i(){}
+#if LOL
+    template<> void j() { /* node*/}
+#endif
+    template<> void k(){}
+#if LOL
+        template<> void l(){}
+#endif
+
+--------------------------------------------------------------------------------
+
+(translation_unit)
+
+================================================================================
+Unterminated generic method body terminates
+:error
+================================================================================
+
+i<p#m C{@i>)
+
+--------------------------------------------------------------------------------
+
+(translation_unit)
+
+================================================================================
+Classes, protocols, blocks and messages
+================================================================================
+
+@interface Foo : NSObject <NSCopying> {
+  int _count;
+}
+@property (nonatomic, copy) void (^handler)(NSString *);
+- (instancetype)initWithName:(NSString *)name age:(int)age;
+@end
+
+@implementation Foo
+- (void)run {
+  [self go:@[@1, @2] with:@{@"k" : @"v"}];
+  self.handler = ^(NSString *s) { NSLog(@"%@", s); };
+  @autoreleasepool { @try { } @catch (NSException *e) { } @finally { } }
+  for (id item in items) { }
+}
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_interface
+    (identifier)
+    (identifier)
+    (parameterized_arguments
+      (type_name
+        (type_identifier)))
+    (instance_variables
+      (instance_variable
+        (struct_declaration
+          (primitive_type)
+          (struct_declarator
+            (identifier)))))
+    (property_declaration
+      (property_attributes_declaration
+        (property_attribute
+          (identifier))
+        (property_attribute
+          (identifier)))
+      (struct_declaration
+        (primitive_type)
+        (struct_declarator
+          (function_declarator
+            (parenthesized_declarator
+              (block_pointer_declarator
+                (identifier)))
+            (parameter_list
+              (parameter_declaration
+                (type_identifier)
+                (abstract_pointer_declarator)))))))
+    (method_declaration
+      (method_type
+        (type_name
+          (type_identifier)))
+      (identifier)
+      (method_parameter
+        (method_type
+          (type_name
+            (type_identifier)
+            (abstract_pointer_declarator)))
+        (identifier))
+      (identifier)
+      (method_parameter
+        (method_type
+          (type_name
+            (primitive_type)))
+        (identifier))))
+  (class_implementation
+    (identifier)
+    (implementation_definition
+      (method_definition
+        (method_type
+          (type_name
+            (primitive_type)))
+        (identifier)
+        (compound_statement
+          (expression_statement
+            (message_expression
+              (identifier)
+              (identifier)
+              (array_literal
+                (at_expression
+                  (number_literal))
+                (at_expression
+                  (number_literal)))
+              (identifier)
+              (dictionary_literal
+                (dictionary_pair
+                  (string_literal
+                    (string_content))
+                  (string_literal
+                    (string_content))))))
+          (expression_statement
+            (assignment_expression
+              (field_expression
+                (identifier)
+                (field_identifier))
+              (block_literal
+                (parameter_list
+                  (parameter_declaration
+                    (type_identifier)
+                    (pointer_declarator
+                      (identifier))))
+                (compound_statement
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (argument_list
+                        (string_literal
+                          (string_content))
+                        (identifier))))))))
+          (compound_statement
+            (try_statement
+              (compound_statement)
+              (catch_clause
+                (type_name
+                  (type_identifier)
+                  (pointer_declarator
+                    (identifier)))
+                (compound_statement))
+              (finally_clause
+                (compound_statement))))
+          (for_statement
+            (typedefed_specifier)
+            (identifier)
+            (identifier)
+            (compound_statement)))))))

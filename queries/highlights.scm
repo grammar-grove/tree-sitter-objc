@@ -232,3 +232,9 @@
 (audit_marker) @function.macro.builtin
 
 (attribute_macro) @attribute
+
+; An annotation macro with arguments after a method, property, field or typedef
+(method_declaration (call_expression function: (identifier) @attribute))
+(method_definition (call_expression function: (identifier) @attribute))
+(struct_declaration (call_expression function: (identifier) @attribute))
+(type_definition (call_expression function: (identifier) @attribute))

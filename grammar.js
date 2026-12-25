@@ -306,7 +306,7 @@ export default grammar(C, {
           seq(
             "for",
             "(",
-            choice(seq($._declaration_specifiers, $._declarator), $.identifier),
+            choice(seq($._declaration_specifiers, $._declarator, repeat($.type_qualifier)), $.identifier),
             "in",
             $.expression,
             ")",
@@ -416,6 +416,10 @@ export default grammar(C, {
         "DEPRECATED_ATTRIBUTE",
         "UI_APPEARANCE_SELECTOR",
         "UNAVAILABLE_ATTRIBUTE",
+        "NS_STRING_ENUM",
+        "NS_EXTENSIBLE_STRING_ENUM",
+        "NS_TYPED_ENUM",
+        "NS_TYPED_EXTENSIBLE_ENUM",
         seq(
           choice(
             "CF_FORMAT_FUNCTION",
@@ -425,6 +429,7 @@ export default grammar(C, {
             "API_AVAILABLE",
             "API_UNAVAILABLE",
             "API_DEPRECATED",
+            "API_DEPRECATED_WITH_REPLACEMENT",
             "NS_ENUM_AVAILABLE_IOS",
             "NS_DEPRECATED_IOS",
             "NS_ENUM_DEPRECATED_IOS",

@@ -7137,6 +7137,10 @@
     "named": false
   },
   {
+    "type": "API_DEPRECATED_WITH_REPLACEMENT",
+    "named": false
+  },
+  {
     "type": "API_UNAVAILABLE",
     "named": false
   },
@@ -7301,6 +7305,10 @@
     "named": false
   },
   {
+    "type": "NS_EXTENSIBLE_STRING_ENUM",
+    "named": false
+  },
+  {
     "type": "NS_EXTENSION_UNAVAILABLE_IOS",
     "named": false
   },
@@ -7333,11 +7341,23 @@
     "named": false
   },
   {
+    "type": "NS_STRING_ENUM",
+    "named": false
+  },
+  {
     "type": "NS_SWIFT_NAME",
     "named": false
   },
   {
     "type": "NS_SWIFT_UNAVAILABLE",
+    "named": false
+  },
+  {
+    "type": "NS_TYPED_ENUM",
+    "named": false
+  },
+  {
+    "type": "NS_TYPED_EXTENSIBLE_ENUM",
     "named": false
   },
   {

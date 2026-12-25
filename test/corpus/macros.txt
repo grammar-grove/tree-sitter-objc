@@ -1,0 +1,142 @@
+================================================================================
+Annotation macros after properties, typedefs and blocks
+================================================================================
+
+typedef NSString *FooKey MY_TYPED_ENUM;
+typedef void (^Block)(int x) AF_API_AVAILABLE(ios(10));
+@interface A : NSObject
+@property int x MY_DEPRECATED("y");
+- (void)f:(void (^)(void))block AF_API_UNAVAILABLE(macos);
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (type_definition
+    (type_identifier)
+    (pointer_declarator
+      (type_identifier))
+    (macro_modifier))
+  (type_definition
+    (primitive_type)
+    (function_declarator
+      (parenthesized_declarator
+        (block_pointer_declarator
+          (type_identifier)))
+      (parameter_list
+        (parameter_declaration
+          (primitive_type)
+          (identifier))))
+    (call_expression
+      (identifier)
+      (argument_list
+        (call_expression
+          (identifier)
+          (argument_list
+            (number_literal))))))
+  (class_interface
+    (identifier)
+    (identifier)
+    (property_declaration
+      (struct_declaration
+        (primitive_type)
+        (struct_declarator
+          (identifier))
+        (call_expression
+          (identifier)
+          (argument_list
+            (string_literal
+              (string_content))))))
+    (method_declaration
+      (method_type
+        (type_name
+          (primitive_type)))
+      (identifier)
+      (method_parameter
+        (method_type
+          (type_name
+            (primitive_type)
+            (abstract_function_declarator
+              (abstract_parenthesized_declarator
+                (abstract_block_pointer_declarator))
+              (parameter_list
+                (parameter_declaration
+                  (primitive_type))))))
+        (identifier))
+      (call_expression
+        (identifier)
+        (argument_list
+          (identifier))))))
+
+================================================================================
+Annotation macros on enumerators and declarations
+================================================================================
+
+typedef NS_ENUM(NSInteger, T) { A MY_DEPRECATED = 0 };
+FOUNDATION_EXPORT NSString * const Bar;
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (type_definition
+    (enum_specifier
+      (type_identifier)
+      (type_identifier)
+      (enumerator_list
+        (enumerator
+          (identifier)
+          (macro_modifier)
+          (number_literal)))))
+  (declaration
+    (storage_class_specifier)
+    (type_identifier)
+    (pointer_declarator
+      (type_qualifier)
+      (identifier))))
+
+================================================================================
+Gcc attribute with a qualifier word
+================================================================================
+
+int f(void) __attribute__((__const__));
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (declaration
+    (primitive_type)
+    (function_declarator
+      (identifier)
+      (parameter_list
+        (parameter_declaration
+          (primitive_type)))
+      (attribute_specifier
+        (argument_list
+          (identifier))))))
+
+================================================================================
+Platform version with a decimal point
+================================================================================
+
+@interface A : NSObject
+- (void)old API_DEPRECATED_WITH_REPLACEMENT("new", ios(2.0, 13.0));
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_interface
+    (identifier)
+    (identifier)
+    (method_declaration
+      (method_type
+        (type_name
+          (primitive_type)))
+      (identifier)
+      (availability_attribute_specifier
+        (string_literal
+          (string_content))
+        (version
+          (platform)
+          (number_literal)
+          (number_literal))))))

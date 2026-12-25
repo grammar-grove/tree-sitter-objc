@@ -21,6 +21,12 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-The grammar parses source without running the preprocessor, so a macro it does not know by name can leave `ERROR`
-nodes, for example `NS_TYPED_EXTENSIBLE_ENUM` or `API_DEPRECATED_WITH_REPLACEMENT`. C++ in Objective-C++ (`.mm`) files is
-not parsed.
+The grammar parses source without running the preprocessor. Annotation macros are recognized around a type, after a
+declarator, property, method, typedef or enumerator; three bare words have several readings and the annotation is taken
+to come first. These still leave `ERROR` nodes, as they cannot be told apart without expanding the macro:
+
+- A macro standing for a statement or for `case` labels without `;` (`CASE_SINGLE_OBJECT(Bytes)`), or one between a
+  pointer's name and `=`.
+- A conditional that cuts through a construct, such as an `#ifdef` around one branch of an `if`/`else` chain or around
+  one of a pair of braces.
+- C++ in Objective-C++ (`.mm`) files. It needs a C++ base, which this grammar does not have.

@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-c (grammar.js) ~keep
-// at 4c83205f89a80ac16779267fdf19ab51a6b23d45 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at 03ad72b13d531ac7c9c9bea9ef2afc99d571608e by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2014 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
@@ -55,6 +55,15 @@ const cGrammar = grammar({
     [$.attributed_statement],
     [$._declaration_modifiers, $.attributed_statement],
     [$.enum_specifier],
+    [$._inner_macro_modifier, $._field_declarator],
+    [$._inner_macro_modifier, $._declarator],
+    [$.pointer_declarator, $.abstract_pointer_declarator],
+    [$._old_style_pointer_declarator, $.pointer_declarator],
+    [$._declaration_specifiers],
+    [$._macro_modifier, $._declarator, $.type_specifier],
+    [$._macro_modifier, $.sized_type_specifier],
+    [$._macro_modifier, $.type_specifier],
+    [$.expression, $._argument_type_descriptor],
     [$.type_specifier, $._old_style_parameter_list],
     [$.parameter_list, $._old_style_parameter_list],
     [$.function_declarator, $._function_declaration_declarator],
@@ -223,7 +232,19 @@ const cGrammar = grammar({
     // C99 `_Pragma("…")`, the operator form of #pragma
     pragma_operator: ($) => seq("_Pragma", "(", $.string_literal, ")"),
 
-    preproc_arg: (_) => token(prec(-1, /\S([^/\n]|\/[^*]|\\\r?\n)*/)),
+    // A string hides a comment opener, and a block comment belongs to the body only when more of
+    // the body follows it. An unpaired quote can only end the argument.
+    preproc_arg: (_) => {
+      const string = /"([^"\\\n]|\\(.|\r?\n))*"/;
+      const char = /'([^'\\\n]|\\(.|\r?\n))*'/;
+      const other = choice(/[^"'/\n]/, /\/[^*/\n]/, /\\\r?\n/, string, char);
+      const comment = /\/\*([^*]|\*+[^*/])*\*+\//;
+      const afterComment = choice(/[^"'/ \t\r\n]/, /\/[^*/\n]/, /\\\r?\n/, string, char);
+      const commented = seq(comment, repeat(seq(/[ \t]*/, comment)), /[ \t]*/, afterComment);
+      const unpaired = choice(/'[^'\n]*/, /"[^"\n]*/);
+      const first = choice(/[^"'/\s]/, /\/[^*/\n]/, /\\\r?\n/, string, char);
+      return token(prec(-1, choice(seq(first, repeat(choice(other, commented)), optional(unpaired)), unpaired, "/")));
+    },
     preproc_directive: (_) => /#[ \t]*[a-zA-Z0-9]\w*/,
 
     _preproc_expression: ($) =>
@@ -236,6 +257,19 @@ const cGrammar = grammar({
         alias($.preproc_unary_expression, $.unary_expression),
         alias($.preproc_binary_expression, $.binary_expression),
         alias($.preproc_parenthesized_expression, $.parenthesized_expression),
+        alias($.preproc_conditional_expression, $.conditional_expression),
+      ),
+
+    preproc_conditional_expression: ($) =>
+      prec.right(
+        PREC.CONDITIONAL,
+        seq(
+          field("condition", $._preproc_expression),
+          "?",
+          field("consequence", $._preproc_expression),
+          ":",
+          field("alternative", $._preproc_expression),
+        ),
       ),
 
     preproc_parenthesized_expression: ($) => seq("(", $._preproc_expression, ")"),
@@ -310,10 +344,18 @@ const cGrammar = grammar({
       seq(
         optional($.ms_call_modifier),
         $._declaration_specifiers,
-        field("declarator", alias($._old_style_function_declarator, $.function_declarator)),
+        field("declarator", $._old_style_declarator),
         repeat1($.declaration),
         field("body", $.compound_statement),
       ),
+
+    _old_style_declarator: ($) =>
+      choice(
+        alias($._old_style_function_declarator, $.function_declarator),
+        alias($._old_style_pointer_declarator, $.pointer_declarator),
+      ),
+    _old_style_pointer_declarator: ($) =>
+      prec.dynamic(1, seq("*", repeat($.type_qualifier), field("declarator", $._old_style_declarator))),
 
     declaration: ($) =>
       seq(
@@ -327,6 +369,8 @@ const cGrammar = grammar({
             "declarator",
             choice(
               seq(optional($.ms_call_modifier), $._declaration_declarator, optional($.gnu_asm_expression)),
+              // `int a UNUSED;`: only after a name or an array, so that no function can end here
+              seq(choice($.identifier, $.array_declarator), repeat1($._trailing_macro_modifier)),
               $.init_declarator,
             ),
           ),
@@ -357,9 +401,19 @@ const cGrammar = grammar({
       ),
 
     _declaration_specifiers: ($) =>
-      prec.right(
-        seq(repeat($._declaration_modifiers), field("type", $.type_specifier), repeat($._declaration_modifiers)),
+      seq(
+        annotated($._declaration_modifiers, $._macro_modifier),
+        field("type", $.type_specifier),
+        annotated($._declaration_modifiers, $._inner_macro_modifier),
       ),
+
+    // A macro that annotates a declaration (`__init`, `__user`, `API_EXPORT`). Without the
+    // preprocessor it is only known to be one when the name cannot be the type or the declarator.
+    _macro_modifier: ($) => prec.dynamic(-20, alias($.identifier, $.macro_modifier)),
+    // Three bare words are ambiguous without the preprocessor, so the readings are ranked: `M T x;` (annotation before
+    // the type) over `T x M;` (after the declarator) over `T M x;` (between them). `int x M;` has only the last two.
+    _inner_macro_modifier: ($) => prec.dynamic(-25, alias($.identifier, $.macro_modifier)),
+    _trailing_macro_modifier: ($) => prec.dynamic(-22, alias($.identifier, $.macro_modifier)),
 
     linkage_specification: ($) =>
       seq(
@@ -473,7 +527,7 @@ const cGrammar = grammar({
             "*",
             repeat($.attribute_declaration),
             repeat($.ms_pointer_modifier),
-            repeat($.type_qualifier),
+            repeat(choice($.type_qualifier, $._inner_macro_modifier)),
             field("declarator", $._declarator),
           ),
         ),
@@ -487,7 +541,7 @@ const cGrammar = grammar({
             "*",
             repeat($.attribute_declaration),
             repeat($.ms_pointer_modifier),
-            repeat($.type_qualifier),
+            repeat(choice($.type_qualifier, $._inner_macro_modifier)),
             field("declarator", $._field_declarator),
           ),
         ),
@@ -538,6 +592,14 @@ const cGrammar = grammar({
           field("parameters", $.parameter_list),
           optional($.gnu_asm_expression),
           repeat($.attribute_specifier),
+          // `void f(void) __noreturn;` and `void f(void) PRINTF(1, 2);`, ranked low because the same words
+          // can start an old style definition.
+          optional(
+            choice(
+              prec.dynamic(-10, alias($.identifier, $.macro_modifier)),
+              prec.dynamic(-10, alias($.preproc_call_expression, $.call_expression)),
+            ),
+          ),
         ),
       ),
 
@@ -636,6 +698,13 @@ const cGrammar = grammar({
         "_Noreturn",
         "noreturn",
         "_Nonnull",
+        "_Nullable",
+        "_Nullable_result",
+        "_Null_unspecified",
+        "__const",
+        "__const__",
+        "__volatile",
+        "__volatile__",
         $.alignas_qualifier,
       ),
 
@@ -712,6 +781,8 @@ const cGrammar = grammar({
     enum_specifier: ($) =>
       seq(
         "enum",
+        repeat($.attribute_declaration),
+        optional($.attribute_specifier),
         choice(
           seq(
             field("name", $._type_identifier),
@@ -761,6 +832,7 @@ const cGrammar = grammar({
       prec.right(
         seq(
           "struct",
+          repeat($.attribute_declaration),
           optional($.attribute_specifier),
           optional($.ms_declspec_modifier),
           choice(
@@ -775,6 +847,8 @@ const cGrammar = grammar({
       prec.right(
         seq(
           "union",
+          repeat($.attribute_declaration),
+          optional($.attribute_specifier),
           optional($.ms_declspec_modifier),
           choice(
             seq(field("name", $._type_identifier), field("body", optional($.field_declaration_list))),
@@ -789,6 +863,7 @@ const cGrammar = grammar({
     _field_declaration_list_item: ($) =>
       choice(
         $.field_declaration,
+        ";",
         $.preproc_def,
         $.preproc_function_def,
         $.preproc_call,
@@ -799,11 +874,26 @@ const cGrammar = grammar({
     field_declaration: ($) =>
       seq($._declaration_specifiers, optional($._field_declaration_declarator), optional($.attribute_specifier), ";"),
     _field_declaration_declarator: ($) =>
-      commaSep1(seq(field("declarator", $._field_declarator), optional($.bitfield_clause))),
+      commaSep1(
+        choice(
+          seq(
+            field("declarator", $._field_declarator),
+            repeat($._trailing_macro_modifier),
+            optional($.bitfield_clause),
+          ),
+          // an unnamed bit-field: `int : 3;`
+          $.bitfield_clause,
+        ),
+      ),
 
     bitfield_clause: ($) => seq(":", $.expression),
 
-    enumerator: ($) => seq(field("name", $.identifier), optional(seq("=", field("value", $.expression)))),
+    enumerator: ($) =>
+      seq(
+        field("name", $.identifier),
+        repeat(choice($.attribute_declaration, $.attribute_specifier)),
+        optional(seq("=", field("value", $.expression))),
+      ),
 
     variadic_parameter: (_) => "...",
 
@@ -814,7 +904,12 @@ const cGrammar = grammar({
     parameter_declaration: ($) =>
       seq(
         $._declaration_specifiers,
-        optional(field("declarator", choice($._declarator, $._abstract_declarator))),
+        optional(
+          choice(
+            seq(field("declarator", $._declarator), repeat($._trailing_macro_modifier)),
+            field("declarator", $._abstract_declarator),
+          ),
+        ),
         repeat($.attribute_specifier),
       ),
 
@@ -861,7 +956,8 @@ const cGrammar = grammar({
         $.goto_statement,
       ),
 
-    labeled_statement: ($) => seq(field("label", $._statement_identifier), ":", choice($.declaration, $.statement)),
+    labeled_statement: ($) =>
+      prec.right(seq(field("label", $._statement_identifier), ":", optional(choice($.declaration, $.statement)))),
 
     // This is missing binary expressions, others were kept so that macro code can be parsed better and code examples
     _top_level_expression_statement: ($) => seq(optional($._expression_not_binary), ";"),
@@ -880,8 +976,7 @@ const cGrammar = grammar({
 
     else_clause: ($) => seq("else", $.statement),
 
-    switch_statement: ($) =>
-      seq("switch", field("condition", $.parenthesized_expression), field("body", $.compound_statement)),
+    switch_statement: ($) => seq("switch", field("condition", $.parenthesized_expression), field("body", $.statement)),
 
     case_statement: ($) =>
       prec.right(
@@ -1063,9 +1158,9 @@ const cGrammar = grammar({
 
     type_descriptor: ($) =>
       seq(
-        repeat($.type_qualifier),
+        repeat(choice($.type_qualifier, $._macro_modifier)),
         field("type", $.type_specifier),
-        repeat($.type_qualifier),
+        repeat(choice($.type_qualifier, $._macro_modifier)),
         field("declarator", optional($._abstract_declarator)),
       ),
 
@@ -1106,7 +1201,15 @@ const cGrammar = grammar({
     subscript_expression: ($) =>
       prec(PREC.SUBSCRIPT, seq(field("argument", $.expression), "[", field("index", $.expression), "]")),
 
-    call_expression: ($) => prec(PREC.CALL, seq(field("function", $.expression), field("arguments", $.argument_list))),
+    // `(f)(x)` stays a call where a cast reads it too
+    call_expression: ($) =>
+      prec(
+        PREC.CALL,
+        choice(
+          prec.dynamic(1, seq(field("function", $.parenthesized_expression), field("arguments", $.argument_list))),
+          seq(field("function", $.expression), field("arguments", $.argument_list)),
+        ),
+      ),
 
     gnu_asm_expression: ($) =>
       prec(
@@ -1167,7 +1270,58 @@ const cGrammar = grammar({
     // MYFORLOOP(1, 10, i, { foo(i); bar(i); })
     // PARAMS(.foo = foo, .bar = { bar, 1 },)
     argument_list: ($) =>
-      seq("(", commaSep(choice($.expression, $.compound_statement, $.initializer_pair)), optional(","), ")"),
+      seq(
+        "(",
+        commaSep(
+          choice(
+            $.expression,
+            $.compound_statement,
+            $.initializer_pair,
+            alias($._argument_type_descriptor, $.type_descriptor),
+            // `__attribute__((const))`
+            alias(choice("const", "volatile"), $.identifier),
+          ),
+        ),
+        optional(","),
+        ")",
+      ),
+
+    // A type name no expression can be mistaken for: it starts with a type keyword, or it is a name
+    // followed only by `*`.
+    _argument_type_descriptor: ($) =>
+      prec.dynamic(
+        // below any declaration reading of the same text, `T *(*f)(T *) = x;`
+        -20,
+        choice(
+          seq(
+            repeat($._argument_qualifier),
+            field(
+              "type",
+              choice($.struct_specifier, $.union_specifier, $.enum_specifier, $.sized_type_specifier, $.primitive_type),
+            ),
+            repeat($._argument_qualifier),
+            field("declarator", optional($._abstract_declarator)),
+          ),
+          seq(
+            repeat1($._argument_qualifier),
+            field("type", $._type_identifier),
+            repeat($._argument_qualifier),
+            field("declarator", optional($._abstract_declarator)),
+          ),
+          seq(
+            field("type", $._type_identifier),
+            field("declarator", alias($._argument_pointer_declarator, $.abstract_pointer_declarator)),
+          ),
+        ),
+      ),
+    // The other qualifier spellings stay identifiers in argument position: `__attribute__((noreturn))`
+    _argument_qualifier: ($) => alias(choice("const", "volatile"), $.type_qualifier),
+    _argument_pointer_declarator: ($) =>
+      seq(
+        "*",
+        repeat($.type_qualifier),
+        field("declarator", optional(alias($._argument_pointer_declarator, $.abstract_pointer_declarator))),
+      ),
 
     field_expression: ($) =>
       seq(
@@ -1235,13 +1389,12 @@ const cGrammar = grammar({
       return token(
         seq(
           optional(/[-\+]/),
-          optional(choice(/0[xX]/, /0[bB]/)),
           choice(
             seq(
               choice(decimalDigits, seq(/0[bB]/, decimalDigits), seq(/0[xX]/, hexDigits)),
               optional(seq(".", optional(hexDigits))),
             ),
-            seq(".", decimalDigits),
+            seq(optional(/0[xX]/), ".", decimalDigits),
           ),
           optional(seq(/[eEpP]/, optional(seq(optional(/[-\+]/), hexDigits)))),
           /[uUlLwWfFbBdD]*/,
@@ -1395,6 +1548,20 @@ function preprocIf(suffix, content, precedence = 0) {
         ),
       ),
   };
+}
+
+/**
+ * Modifiers with at most two macro annotations among them. Unbounded, a run of bare names would parse in quadratic
+ * time, because each of them could be the type.
+ *
+ * @param {Rule} modifier
+ *
+ * @param {Rule} macro
+ *
+ * @returns {SeqRule}
+ */
+function annotated(modifier, macro) {
+  return seq(repeat(modifier), optional(seq(macro, repeat(modifier), optional(seq(macro, repeat(modifier))))));
 }
 
 /**

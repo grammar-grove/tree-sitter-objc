@@ -21,6 +21,16 @@ export default grammar(C, {
     original
       .filter((e) => !(e.length == 2 && e[0].name == "type_qualifier" && e[1].name == "extension_expression"))
       .concat([
+        [$.enumerator],
+        [$.type_specifier, $.argument_list],
+        [$.type_descriptor, $.argument_list],
+        [$._declaration_specifiers, $._annotation],
+        [$.type_specifier, $.macro_type_specifier, $._annotation_call],
+        [$._old_style_pointer_declarator, $._declaration_modifiers],
+        [$._macro_modifier, $.type_specifier, $.expression],
+        [$._declaration_specifiers, $.array_type_specifier],
+        [$._macro_modifier, $.type_specifier, $.expression, $.attribute_macro],
+        [$._macro_modifier, $.type_specifier, $.attribute_macro],
         [$.enum_specifier],
         [$.expression, $.generic_specifier],
         [$._declarator, $.type_specifier, $.generic_specifier],
@@ -176,7 +186,10 @@ export default grammar(C, {
       ),
 
     _type_definition_declarators: ($) =>
-      seq(commaSep1(field("declarator", $._type_declarator)), optional($._declaration_modifiers)),
+      seq(
+        commaSep1(field("declarator", $._type_declarator)),
+        repeat(choice($._annotation, $._trailing_macro_modifier)),
+      ),
 
     _declaration_modifiers: ($, original) =>
       choice(original, $.availability_attribute_specifier, $.attribute_declaration),
@@ -246,6 +259,8 @@ export default grammar(C, {
             commaSep(
               choice(
                 seq(optional($.type_qualifier), choice($.expression, $.typeof_specifier)),
+                // `__attribute__((__const__))`
+                alias(choice("const", "__const", "__const__", "volatile", "__volatile", "__volatile__"), $.identifier),
                 $.compound_statement,
                 $.initializer_pair,
               ),
@@ -280,7 +295,7 @@ export default grammar(C, {
         choice(
           $.platform,
           $.version_number,
-          seq($.platform, "(", commaSep1(choice($.number_literal, $.identifier)), ")"),
+          seq($.platform, "(", commaSep1(choice($.number_literal, $.version_number, $.identifier)), ")"),
         ),
       ),
     version_number: (_) => /\d+([\._]\d+)*/,
@@ -483,7 +498,7 @@ export default grammar(C, {
     enumerator: ($) =>
       seq(
         field("name", $.identifier),
-        repeat($._enumerator_attribute),
+        repeat(choice($._enumerator_attribute, alias($.identifier, $.macro_modifier))),
         optional(seq("=", field("value", $.expression), repeat($._enumerator_attribute))),
       ),
 
@@ -667,11 +682,17 @@ export default grammar(C, {
         ),
         optional(seq(",", choice("...", commaSep1(alias($.c_method_parameter, $.method_parameter))))),
         repeat($.declaration),
-        repeat($._declaration_modifiers),
+        repeat($._annotation),
         optional(";"),
         $.compound_statement,
         optional(";"),
       ),
+
+    // What may follow a method or property: an attribute, or a macro such as `AF_API_UNAVAILABLE(macos)`
+    _annotation: ($) => choice($._declaration_modifiers, alias($._annotation_call, $.call_expression)),
+
+    _annotation_call: ($) =>
+      prec.dynamic(-10, seq(field("function", $.identifier), field("arguments", $.argument_list))),
 
     method_type: ($) =>
       seq("(", commaSep1(seq(optional($.attribute_specifier), choice($.type_name, $.parameterized_arguments))), ")"),
@@ -709,7 +730,7 @@ export default grammar(C, {
           ),
         ),
         optional(seq(",", choice("...", commaSep1(alias($.c_method_parameter, $.method_parameter))))),
-        repeat($._declaration_modifiers),
+        repeat($._annotation),
         repeat1(prec.right(";")),
       ),
 
@@ -733,7 +754,7 @@ export default grammar(C, {
       ),
 
     struct_declaration: ($) =>
-      seq(repeat1($.specifier_qualifier), commaSep1($.struct_declarator), optional($._declaration_modifiers), ";"),
+      seq(repeat1($.specifier_qualifier), commaSep1($.struct_declarator), repeat($._annotation), ";"),
 
     atomic_declaration: ($) => seq("_Atomic", "(", $.type_specifier, ")", $._field_identifier, ";"),
 
@@ -958,13 +979,12 @@ export default grammar(C, {
       return token(
         seq(
           optional(/[-\+]/),
-          optional(choice(/0[xX]/, /0[bB]/)),
           choice(
             seq(
               choice(decimalDigits, seq(/0[bB]/, decimalDigits), seq(/0[xX]/, hexDigits)),
               optional(seq(".", optional(hexDigits))),
             ),
-            seq(".", decimalDigits),
+            seq(optional(/0[xX]/), ".", decimalDigits),
           ),
           optional(seq(/[eEpP]/, optional(seq(optional(/[-\+]/), hexDigits)))),
           /[uUlLwWfFbBdDiIjJ]*/,

@@ -140,3 +140,30 @@ Platform version with a decimal point
           (platform)
           (number_literal)
           (number_literal))))))
+
+================================================================================
+Platform versions with three parts or underscores
+================================================================================
+
+@interface A : NSObject
+- (void)old API_DEPRECATED_WITH_REPLACEMENT("new", macos(10.15.4, 10_16));
+@end
+
+--------------------------------------------------------------------------------
+
+(translation_unit
+  (class_interface
+    (identifier)
+    (identifier)
+    (method_declaration
+      (method_type
+        (type_name
+          (primitive_type)))
+      (identifier)
+      (availability_attribute_specifier
+        (string_literal
+          (string_content))
+        (version
+          (platform)
+          (version_number)
+          (version_number))))))
